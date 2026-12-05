@@ -10,6 +10,7 @@ const crypto = require("node:crypto");
 const env = require("./config/env");
 const logger = require("./config/logger");
 const { notFoundHandler, errorHandler } = require("./middleware/error-handler");
+const authRoutes = require("./routes/auth.routes");
 
 const app = express();
 
@@ -56,7 +57,7 @@ app.get("/health", (req, res) => {
     timestamp: new Date().toISOString(),
   });
 });
-
+app.use("/api/v1/auth", authRoutes);
 app.use(notFoundHandler);
 app.use(errorHandler);
 
