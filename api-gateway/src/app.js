@@ -9,7 +9,11 @@ const crypto = require("node:crypto");
 
 const env = require("./config/env");
 const logger = require("./config/logger");
-const { notFoundHandler, errorHandler } = require("./middleware/error-handler");
+const authRoutes = require("./routes/auth.routes");
+const {
+  notFoundHandler,
+  errorHandler,
+} = require("./middleware/error-handler");
 
 const app = express();
 
@@ -48,7 +52,13 @@ app.get("/health", (req, res) => {
   });
 });
 
+// Authentication proxy routes
+app.use("/api/v1/auth", authRoutes);
+
+// Handle unknown routes
 app.use(notFoundHandler);
+
+// Handle application errors
 app.use(errorHandler);
 
 module.exports = app;
