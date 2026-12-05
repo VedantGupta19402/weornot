@@ -110,43 +110,46 @@ class _SignInPanelState extends State<_SignInPanel> {
   static const _purple = Color(0xFF8D78FF);
 
   final _emailController = TextEditingController();
+  final _passwordController = TextEditingController();
+
+  bool _showPassword = false;
+  bool _obscurePassword = true;
 
   @override
   void dispose() {
     _emailController.dispose();
+    _passwordController.dispose();
     super.dispose();
   }
 
-  void _submit() {
+  void _continue() {
     FocusScope.of(context).unfocus();
     final email = _emailController.text.trim();
     if (!email.contains('@') || !email.contains('.')) {
-      showCupertinoDialog<void>(
-        context: context,
-        builder: (context) => CupertinoAlertDialog(
-          title: const Text('Enter a valid email'),
-          content: const Padding(
-            padding: EdgeInsets.only(top: 8),
-            child: Text('Add your email address to continue.'),
-          ),
-          actions: [
-            CupertinoDialogAction(
-              isDefaultAction: true,
-              onPressed: () => Navigator.of(context).pop(),
-              child: const Text('OK'),
-            ),
-          ],
-        ),
-      );
+      _showMessage('Enter a valid email', 'Add your email address to continue.');
       return;
     }
+    setState(() => _showPassword = true);
+  }
+
+  void _login() {
+    FocusScope.of(context).unfocus();
+    final password = _passwordController.text;
+    if (password.isEmpty) {
+      _showMessage('Enter your password', 'Type your password to log in.');
+      return;
+    }
+    _showMessage('Log in', 'Login will be connected soon.');
+  }
+
+  void _showMessage(String title, String message) {
     showCupertinoDialog<void>(
       context: context,
       builder: (context) => CupertinoAlertDialog(
-        title: const Text('Sign in'),
-        content: const Padding(
-          padding: EdgeInsets.only(top: 8),
-          child: Text('Login will be connected soon.'),
+        title: Text(title),
+        content: Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Text(message),
         ),
         actions: [
           CupertinoDialogAction(
@@ -190,9 +193,12 @@ class _SignInPanelState extends State<_SignInPanel> {
             controller: _emailController,
             placeholder: 'you@example.com',
             keyboardType: TextInputType.emailAddress,
-            textInputAction: TextInputAction.go,
+            textInputAction: _showPassword ? TextInputAction.next : TextInputAction.go,
             autocorrect: false,
-            onSubmitted: (_) => _submit(),
+            onSubmitted: (_) => _showPassword ? null : _continue(),
+            onChanged: (_) {
+              if (_showPassword) setState(() => _showPassword = false);
+            },
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
             placeholderStyle: const TextStyle(color: Color(0xFF85858B)),
             style: const TextStyle(
@@ -206,15 +212,68 @@ class _SignInPanelState extends State<_SignInPanel> {
               border: Border.all(color: const Color(0xFF2C2C31)),
             ),
           ),
+          AnimatedSwitcher(
+            duration: const Duration(milliseconds: 220),
+            switchInCurve: Curves.easeOutCubic,
+            switchOutCurve: Curves.easeInCubic,
+            child: !_showPassword
+                ? const SizedBox.shrink(key: ValueKey('no-password'))
+                : Column(
+                    key: const ValueKey('password'),
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const SizedBox(height: 14),
+                      const Text(
+                        'Password',
+                        style: TextStyle(
+                          color: _muted,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                      const SizedBox(height: 9),
+                      CupertinoTextField(
+                        controller: _passwordController,
+                        placeholder: 'Enter your password',
+                        obscureText: _obscurePassword,
+                        textInputAction: TextInputAction.done,
+                        onSubmitted: (_) => _login(),
+                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+                        placeholderStyle: const TextStyle(color: Color(0xFF85858B)),
+                        style: const TextStyle(
+                          color: CupertinoColors.white,
+                          fontSize: 15,
+                          decoration: TextDecoration.none,
+                        ),
+                        suffix: CupertinoButton(
+                          padding: const EdgeInsets.only(right: 10),
+                          minimumSize: Size.zero,
+                          onPressed: () =>
+                              setState(() => _obscurePassword = !_obscurePassword),
+                          child: Icon(
+                            _obscurePassword ? CupertinoIcons.eye : CupertinoIcons.eye_slash,
+                            size: 20,
+                            color: _muted,
+                          ),
+                        ),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF202023),
+                          borderRadius: BorderRadius.circular(30),
+                          border: Border.all(color: const Color(0xFF2C2C31)),
+                        ),
+                      ),
+                    ],
+                  ),
+          ),
           const SizedBox(height: 12),
           CupertinoButton(
             color: CupertinoColors.white,
             padding: const EdgeInsets.symmetric(vertical: 14),
             borderRadius: BorderRadius.circular(30),
-            onPressed: _submit,
-            child: const Text(
-              'Sign in',
-              style: TextStyle(
+            onPressed: _showPassword ? _login : _continue,
+            child: Text(
+              _showPassword ? 'Log in' : 'Continue',
+              style: const TextStyle(
                 color: Color(0xFF25252B),
                 fontSize: 15,
                 fontWeight: FontWeight.w600,
