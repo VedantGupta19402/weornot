@@ -25,7 +25,9 @@ app.use(cors({
 
 app.use(pinoHttp({
   logger,
-  genReqId: () => crypto.randomUUID(),
+  genReqId: (req) => {
+    return req.headers["x-request-id"] || crypto.randomUUID();
+  },
 }));
 
 app.use(express.json({ limit: "10kb" }));
