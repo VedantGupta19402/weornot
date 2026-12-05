@@ -1,6 +1,12 @@
+import 'package:flutter/rendering.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'page/home_page.dart';
+import 'page/register_page.dart';
+
 void main() {
+  debugPaintBaselinesEnabled = false;
+  debugPaintSizeEnabled = false;
   runApp(const MyApp());
 }
 
@@ -10,19 +16,12 @@ class MyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      home: Container(
-        color: Colors.white,
-        child: Center(
-          child: Text(
-            'Hello, World!',
-            style: TextStyle(
-              fontSize: 20,
-              fontWeight: FontWeight.bold,
-              color: Colors.black,
-            ),
-          ),
-        ),
-      ),
+      title: 'Frontend',
+      initialRoute: 'home',
+      routes: {
+        'home': (context) => const HomePage(),
+        'register': (context) => const RegisterPage(),
+      },
     );
   }
 }
