@@ -35,6 +35,22 @@ const registerSchema = z.object({
     .max(500, "Address cannot exceed 500 characters"),
 });
 
+const loginSchema = z.object({
+  email: z
+    .string()
+    .trim()
+    .email("Enter a valid email address")
+    .max(255, "Email cannot exceed 255 characters")
+    .transform((email) => email.toLowerCase()),
+
+  password: z
+    .string()
+    .min(1, "Password is required")
+    .max(128, "Password cannot exceed 128 characters"),
+});
+
+
 module.exports = {
   registerSchema,
+  loginSchema,
 };
