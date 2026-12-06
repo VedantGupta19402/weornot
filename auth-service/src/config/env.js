@@ -10,6 +10,10 @@ const envSchema = z.object({
   PORT: z.coerce.number().int().positive().default(8001),
   LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"]).default("info"),
   FRONTEND_ORIGIN: z.string().url().default("http://localhost:3000"),
+  JWT_ACCESS_SECRET: z.string().min(64),
+JWT_REFRESH_SECRET: z.string().min(64),
+JWT_ACCESS_EXPIRES_IN: z.string().default("15m"),
+JWT_REFRESH_EXPIRES_IN: z.string().default("7d"),
 });
 
 const result = envSchema.safeParse(process.env);

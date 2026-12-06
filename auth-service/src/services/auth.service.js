@@ -5,7 +5,9 @@
 
 const argon2 = require("argon2");
 const prisma = require("../config/database");
+const {generateAccessToken,generateRefreshToken,} = require("../utils/jwt");
 
+const crypto = require("crypto");
 const registerUser = async ({
   fullName,
   email,
@@ -60,6 +62,60 @@ const registerUser = async ({
   }
 };
 
+const loginUser = async ({ email, password }) => {
+  const user = await prisma.user.findUnique({
+    where: { email },
+  });
+
+  if (!user) {
+    const error = new Error("Invalid email or password");
+    error.statusCode = 401;
+    throw error;
+  }
+
+  const passwordMatches = await argon2.verify(
+    user.passwordHash,
+    password
+  );
+
+  if (!passwordMatches) {
+    const error = new Error("Invalid email or password");
+    error.statusCode = 401;
+    throw error;
+  }
+
+  const accessToken = generateAccessToken(user);
+  const refreshToken = generateRefreshToken(user);
+
+  const tokenHash = crypto
+    .createHash("sha256")
+    .update(refreshToken)
+    .digest("hex");
+
+  const decodedRefreshToken = require("jsonwebtoken").decode(refreshToken);
+
+  await prisma.refreshToken.create({
+    data: {
+      tokenHash,
+      userId: user.id,
+      expiresAt: new Date(decodedRefreshToken.exp * 1000),
+    },
+  });
+
+  return {
+    user: {
+      id: user.id,
+      fullName: user.fullName,
+      email: user.email,
+      contactNumber: user.contactNumber,
+      address: user.address,
+    },
+    accessToken,
+    refreshToken,
+  };
+};
+
 module.exports = {
   registerUser,
+  loginUser,
 };
