@@ -1,15 +1,11 @@
 //Reads request and validates input
 const {
   registerSchema,
-  loginSchema,
-} = require("../validators/auth.validators");
+  loginSchema,} = require("../validators/auth.validators");
 
 const {
-  registerUser,
-  loginUser,
-} = require("../services/auth.service");
+  registerUser, loginUser,refreshUser,} = require("../services/auth.service");
 const prisma = require("../config/database");
-const { authenticate } = require("../middleware/auth.middleware");
 
 const register = async (req, res, next) => {
   try {
@@ -110,8 +106,64 @@ const getMe = async (req, res, next) => {
     return next(error);
   }
 };
+
+const refresh = async (req, res, next) => {
+  try {
+    const refreshToken = req.cookies?.refreshToken;
+
+    if (!refreshToken) {
+      return res.status(401).json({
+        success: false,
+        error: {
+          code: "UNAUTHORIZED",
+          message: "Refresh token required",
+        },
+      });
+    }
+
+    const result = await refreshUser(refreshToken);
+
+    res.cookie("refreshToken", result.refreshToken, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
+      path: "/api/v1/auth",
+      maxAge: 7 * 24 * 60 * 60 * 1000,
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: "Token refreshed successfully",
+      data: {
+        user: result.user,
+        accessToken: result.accessToken,
+      },
+    });
+  } catch (error) {
+    if (error.statusCode === 401) {
+      res.clearCookie("refreshToken", {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === "production",
+        sameSite: "lax",
+        path: "/api/v1/auth",
+      });
+
+      return res.status(401).json({
+        success: false,
+        error: {
+          code: "INVALID_REFRESH_TOKEN",
+          message: error.message,
+        },
+      });
+    }
+
+    return next(error);
+  }
+};
+
 module.exports = {
   register,
   login,
-  getMe
+  getMe,
+  refresh
 };
