@@ -4,7 +4,7 @@ const {
   loginSchema,} = require("../validators/auth.validators");
 
 const {
-  registerUser, loginUser,refreshUser,} = require("../services/auth.service");
+  registerUser, loginUser,refreshUser,logoutUser} = require("../services/auth.service");
 const prisma = require("../config/database");
 
 const register = async (req, res, next) => {
@@ -161,9 +161,36 @@ const refresh = async (req, res, next) => {
   }
 };
 
+const logout = async (req, res, next) => {
+  try {
+    const refreshToken = req.cookies?.refreshToken;
+
+    if (refreshToken) {
+      await logoutUser(refreshToken);
+    }
+
+    res.clearCookie("refreshToken", {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
+      path: "/api/v1/auth",
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: "Logout successful",
+    });
+  } catch (error) {
+    return next(error);
+  }
+};
+
+
+
 module.exports = {
   register,
   login,
   getMe,
-  refresh
+  refresh,
+  logout,
 };
