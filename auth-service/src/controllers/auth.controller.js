@@ -8,6 +8,8 @@ const {
   registerUser,
   loginUser,
 } = require("../services/auth.service");
+const prisma = require("../config/database");
+const { authenticate } = require("../middleware/auth.middleware");
 
 const register = async (req, res, next) => {
   try {
@@ -72,7 +74,44 @@ const login = async (req, res, next) => {
   }
 };
 
+const getMe = async (req, res, next) => {
+  try {
+    const user = await prisma.user.findUnique({
+      where: {
+        id: req.user.id,
+      },
+      select: {
+        id: true,
+        fullName: true,
+        email: true,
+        contactNumber: true,
+        address: true,
+        createdAt: true,
+      },
+    });
+
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        error: {
+          code: "USER_NOT_FOUND",
+          message: "User not found",
+        },
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      data: {
+        user,
+      },
+    });
+  } catch (error) {
+    return next(error);
+  }
+};
 module.exports = {
   register,
   login,
+  getMe
 };
